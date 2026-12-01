@@ -1,0 +1,50 @@
+---
+title: "Available Models"
+openapi: "GET /v1/models"
+description: "List the Kit-1 System One models available on the Pav API."
+---
+
+## Overview
+
+Returns the models accepted by `POST /v1/systemone`, with each model's name, description, and release date.
+
+Use `kit-1` for fast, calibrated triage and classification, or `kit-1-duo` for highest accuracy and tightest probability calibration on clinical, regulatory, and diligence decisions.
+
+<RequestExample>
+
+```bash cURL icon="braces"
+curl "https://api.pav.bio/v1/models" \
+  -H "Authorization: Bearer $PAV_API_KEY"
+```
+
+```python Python SDK icon="python"
+from pav_bio import Pav
+
+client = Pav()  # reads PAV_API_KEY
+
+for model in client.models.list().models:
+    print(model.name, model.release_date)
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Example response
+{
+  "models": [
+    {
+      "name": "kit-1",
+      "description": "Single-pass biomedical decision model for clinical trial screening, program status classification, biomedical relation judgment and abstention.",
+      "release_date": "2026-11-30"
+    },
+    {
+      "name": "kit-1-duo",
+      "description": "Dual-model biomedical decision ensemble for maximum accuracy, tight probability calibration and high-precision auto-accept triage.",
+      "release_date": "2026-11-30"
+    }
+  ]
+}
+```
+
+</ResponseExample>

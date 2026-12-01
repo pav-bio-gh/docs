@@ -1,0 +1,190 @@
+---
+title: "Kit-1 System One"
+openapi: "POST /v1/systemone"
+description: "Single-pass biomedical classification, probability estimation, and ordinal scoring with Kit-1."
+---
+
+## Overview
+
+Evaluate one or more typed questions (`choice`, `noul`, `score`) over structured or unstructured biopharma context in a single pass. Returns typed answers and calibrated probability distributions under the same keys you pass in `questions`.
+
+Call it with the [Python SDK](/clients/python-sdk) (`pav-bio`) or over REST with your Pav API key. The request and response schema matches the System One v1 wire format (`POST /v1/systemone`, `GET /v1/models`), so existing TypeSafe / Jev clients and code port cleanly.
+
+## Models
+
+| Model | Use for |
+| --- | --- |
+| `kit-1` *(default)* | Fast, calibrated decisions for filing and press-release triage, trial screening, and routing. Supports up to 32 questions per request. |
+| `kit-1-duo` | Dual-model ensemble for highest accuracy and tightest calibration on clinical, regulatory, and diligence decisions. |
+
+## Question primitives
+
+### `choice`
+
+Select one label from 2 to 26 named options in `criteria` (`option_key -> description`). Returns the winning `choice`, full `probabilities`, and normalized `confidence` in `[0, 1]`:
+
+```text
+confidence = max(0, (K * max(p) - 1) / (K - 1))
+```
+
+where `K` is the number of options (`0.0` is uniform uncertainty; `1.0` is full certainty).
+
+<Tip>
+  Include an abstention option such as `"none_of_the_above": "None of the above / cannot be determined"` whenever `state` may not contain the answer. Kit-1 abstains cleanly instead of guessing.
+</Tip>
+
+### `noul`
+
+Estimate the probability that a yes/no condition holds. Returns `noul` in `[0, 1]` for `P(true)`. Optional `criteria` (`{"true": "...", "false": "..."}`) sharpens edge-case boundaries.
+
+### `score`
+
+Rate `state` on an ordered rubric (`criteria` list of 1 to 26 descriptions, indexed `0 .. N-1`). Returns the probability-weighted expected `score`, per-level `probabilities`, `legend`, and an order-aware `confidence` in `[0, 1]`.
+
+## Confidence gating
+
+Because Kit-1 probabilities are calibrated, you can threshold `confidence` directly in application code: auto-accept high-confidence answers, escalate ambiguous cases to `kit-1-duo` or human review, and skip updates when the model picks `none_of_the_above`.
+
+See [Biopharma Triage with Kit-1](/guides/kit-1-biopharma-triage) for end-to-end examples combining Pav datasets with Kit-1.
+
+<RequestExample>
+
+```bash cURL icon="braces"
+curl -X POST "https://api.pav.bio/v1/systemone" \
+  -H "Authorization: Bearer $PAV_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kit-1",
+    "state": {
+      "company": "Example Therapeutics",
+      "drug": "EX-402",
+      "excerpt": "Following an interim futility analysis of the Phase 2b LUNG-2 trial showing median PFS of 4.1 months vs 4.3 months for placebo (HR 0.96, p=0.78), the company discontinued development of EX-402 in non-small cell lung cancer."
+    },
+    "questions": {
+      "program_status": {
+        "type": "choice",
+        "instructions": "What is the current development status of EX-402 in NSCLC?",
+        "criteria": {
+          "active": "Actively advancing or enrolling in clinical trials",
+          "discontinued": "Terminated, halted, or dropped from development",
+          "approved": "Approved for commercial marketing",
+          "none_of_the_above": "None of the above / cannot be determined"
+        }
+      },
+      "safety_hold": {
+        "type": "noul",
+        "instructions": "Was EX-402 halted due to a safety or toxicity issue?",
+        "criteria": {
+          "true": "Stopped because of adverse events, toxicity, or FDA clinical hold",
+          "false": "Stopped for non-safety reasons such as futility, or not stopped"
+        }
+      },
+      "efficacy_signal": {
+        "type": "score",
+        "instructions": "Rate the clinical efficacy signal reported for EX-402 in NSCLC.",
+        "criteria": [
+          "No clinical benefit or missed primary endpoint",
+          "Early or mixed efficacy signal needing confirmation",
+          "Clear, statistically significant clinical benefit"
+        ]
+      }
+    }
+  }'
+```
+
+```python Python SDK icon="python"
+from pav_bio import Choice, Noul, Pav, Score
+
+client = Pav()  # reads PAV_API_KEY
+
+result = client.system_one(
+    state={
+        "company": "Example Therapeutics",
+        "drug": "EX-402",
+        "excerpt": (
+            "Following an interim futility analysis of the Phase 2b LUNG-2 trial "
+            "showing median PFS of 4.1 months vs 4.3 months for placebo (HR 0.96, p=0.78), "
+            "the company discontinued development of EX-402 in non-small cell lung cancer."
+        ),
+    },
+    questions={
+        "program_status": Choice(
+            instructions="What is the current development status of EX-402 in NSCLC?",
+            criteria={
+                "active": "Actively advancing or enrolling in clinical trials",
+                "discontinued": "Terminated, halted, or dropped from development",
+                "approved": "Approved for commercial marketing",
+                "none_of_the_above": "None of the above / cannot be determined",
+            },
+        ),
+        "safety_hold": Noul(
+            instructions="Was EX-402 halted due to a safety or toxicity issue?",
+            criteria={
+                "true": "Stopped because of adverse events, toxicity, or FDA clinical hold",
+                "false": "Stopped for non-safety reasons such as futility, or not stopped",
+            },
+        ),
+        "efficacy_signal": Score(
+            instructions="Rate the clinical efficacy signal reported for EX-402 in NSCLC.",
+            criteria=[
+                "No clinical benefit or missed primary endpoint",
+                "Early or mixed efficacy signal needing confirmation",
+                "Clear, statistically significant clinical benefit",
+            ],
+        ),
+    },
+    model="kit-1",
+)
+
+print(result.answers["program_status"].choice, result.answers["program_status"].confidence)
+print("safety_hold:", result.answers["safety_hold"].noul)
+print("efficacy_signal:", result.answers["efficacy_signal"].score)
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Example response
+{
+  "model": "kit-1",
+  "answers": {
+    "program_status": {
+      "type": "choice",
+      "choice": "discontinued",
+      "confidence": 0.998936,
+      "probabilities": {
+        "active": 0.000287,
+        "discontinued": 0.999202,
+        "approved": 0.000216,
+        "none_of_the_above": 0.000295
+      }
+    },
+    "safety_hold": {
+      "type": "noul",
+      "noul": 0.000197
+    },
+    "efficacy_signal": {
+      "type": "score",
+      "score": 0.001276,
+      "confidence": 0.998086,
+      "legend": {
+        "0": "No clinical benefit or missed primary endpoint",
+        "1": "Early or mixed efficacy signal needing confirmation",
+        "2": "Clear, statistically significant clinical benefit"
+      },
+      "probabilities": {
+        "0": 0.999049,
+        "1": 0.000626,
+        "2": 0.000325
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 601,
+    "output_tokens": 3
+  }
+}
+```
+
+</ResponseExample>

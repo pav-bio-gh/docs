@@ -82,6 +82,38 @@ except BadRequestError as exc:
 | 429 | `TooManyRequestsError` (retried for you) |
 | 503 | `ServiceUnavailableError` (retried for you) |
 
+## Kit-1 System One models
+
+Run calibrated `choice`, `noul` and `score` decisions with `client.system_one(...)`
+and list available models with `client.models.list()`:
+
+```python
+from pav_bio import Choice, Noul, Pav, Score
+
+client = Pav()  # reads PAV_API_KEY
+
+models = client.models.list()
+print([m.name for m in models.models])  # ['kit-1', 'kit-1-duo']
+
+result = client.system_one(
+    "Phase 2b study was discontinued following an interim futility analysis.",
+    {
+        "status": Choice(
+            instructions="What is the development status?",
+            criteria={"active": "Active", "discontinued": "Discontinued", "none_of_the_above": "None of the above"},
+        ),
+        "safety_hold": Noul(instructions="Was the study halted for safety or toxicity?"),
+        "efficacy": Score(
+            instructions="Rate the efficacy signal.",
+            criteria=["No clinical benefit", "Mixed signal", "Clear benefit"],
+        ),
+    },
+    model="kit-1",
+)
+print(result.answers["status"].choice, result.answers["status"].confidence)
+print("p(level 0):", result.answers["efficacy"].probabilities[0])
+```
+
 ## Async
 
 ```python

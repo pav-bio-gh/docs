@@ -113,19 +113,43 @@ curl "https://api.pav.bio/v1/trials?indication=obesity&phase=2&status=recruiting
   -H "Authorization: Bearer $PAV_API_KEY"
 ```
 
+Run a calibrated Kit-1 judgment:
+
+```bash
+curl -X POST "https://api.pav.bio/v1/systemone" \
+  -H "Authorization: Bearer $PAV_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kit-1",
+    "state": "Company announced completion of a $120M Series C financing to expand manufacturing facilities in Boston.",
+    "questions": {
+      "phase": {
+        "type": "choice",
+        "instructions": "Which clinical trial phase is explicitly reported for the lead oncology asset?",
+        "criteria": {
+          "phase_1": "Phase 1",
+          "phase_2": "Phase 2",
+          "phase_3": "Phase 3",
+          "none_of_the_above": "None of the above"
+        }
+      }
+    }
+  }'
+```
+
 ## Next steps
 
 <CardGroup cols={2}>
+  <Card title="Kit-1 System One" icon="sparkles" href="/models/systemone">
+    Single-pass biomedical classification, probabilities, and scoring.
+  </Card>
   <Card title="Fetching Data" icon="list-filter" href="/fetching-data">
     Filters, dates, sorting and paging.
   </Card>
   <Card title="Datasets" icon="database" href="/data-overview">
     What each dataset holds.
   </Card>
-  <Card title="MCP Server" icon="bot" href="/mcp-server">
-    The same data as tools for AI assistants.
-  </Card>
-  <Card title="Guides" icon="book-open" href="/guides/competitive-landscape">
-    Landscapes, deals and patents.
+  <Card title="Guides" icon="book-open" href="/guides/kit-1-biopharma-triage">
+    Kit-1 triage, landscapes, deals and patents.
   </Card>
 </CardGroup>

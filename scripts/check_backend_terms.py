@@ -17,7 +17,7 @@ from pathlib import Path
 
 GENERIC = re.compile(
     r"embedding|\bvector\b|scrap(e|ed|er|ing)|\betl\b|\bsql\b|data lake|fuzzy|run id|"
-    r"crosswalk|keyset|\binternal\b|hybrid|semantic|canonical|resolv|confidence|"
+    r"crosswalk|keyset|\binternal\b|hybrid|semantic|canonical|resolv|"
     r"extracted|captured|\blegacy\b|stemming|linkage|prediction market|HTTPValidationError|"
     r"[a-z_]+\.[a-z_]+_(current|map|org)\b",
     re.IGNORECASE,

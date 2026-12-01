@@ -4,8 +4,9 @@ description: "Per-key request limits, the error shape, and when to retry."
 icon: "gauge"
 ---
 
-Each API key may make **300 requests per minute**. Every `/v1` request and
-every MCP tool call counts. Need more? Contact Pav at [pav.bio](https://pav.bio).
+Each API key may make **300 requests per minute**. Every `/v1` request
+(including `GET /v1/models` and `POST /v1/systemone`) and every MCP tool call
+counts. Need more? Contact Pav at [pav.bio](https://pav.bio).
 
 ## Errors
 
