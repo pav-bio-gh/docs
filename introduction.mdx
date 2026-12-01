@@ -1,16 +1,18 @@
 ---
 title: "Introduction"
-description: "Biopharma pipeline, trial, deal, patent and FDA data over REST and MCP."
+description: "Biopharma pipeline, trial, deal, patent and FDA data — plus Kit-1 System One models — over REST and MCP."
 icon: "book-open"
 ---
 
-The Pav API serves biopharma pipeline data. It covers drug programs, the drugs
-and companies behind them, and the clinical trials, deals, patents and FDA
-records around them.
+The Pav API serves structured biopharma data alongside **Kit-1**, Pav's
+single-pass System One decision models. Query drug programs, drugs, companies,
+clinical trials, deals, patents and FDA records, or send filings, abstracts and
+trial records to `POST /v1/systemone` for calibrated classifications,
+probabilities and scores.
 
-You can call it as a read-only REST API, use the Python SDK or the CLI, or
-connect an AI assistant to the MCP server. All of them use the same data and
-the same rate limit.
+You can call it over REST, use the Python SDK (`pav-bio`) or the CLI, or
+connect an AI assistant to the MCP server. All of them share the same API key
+and rate limit.
 
 ## Get started
 
@@ -29,6 +31,17 @@ the same rate limit.
   </Card>
 </CardGroup>
 
+## Models
+
+<CardGroup cols={2}>
+  <Card title="Kit-1 System One" icon="sparkles" href="/models/systemone">
+    Single-pass `choice`, `noul`, and `score` decisions with `kit-1` and `kit-1-duo`.
+  </Card>
+  <Card title="Available Models" icon="cpu" href="/models/models">
+    List available Kit-1 models, descriptions, and release dates.
+  </Card>
+</CardGroup>
+
 ## Datasets
 
 <CardGroup cols={3}>
@@ -44,6 +57,9 @@ the same rate limit.
 ## Guides
 
 <CardGroup cols={2}>
+  <Card title="Biopharma Triage with Kit-1" icon="sparkles" href="/guides/kit-1-biopharma-triage">
+    Filing abstention, trial screening, and calibrated claim verification.
+  </Card>
   <Card title="Competitive Landscape" icon="chart-column" href="/guides/competitive-landscape">
     Programs against a target, by phase.
   </Card>

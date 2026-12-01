@@ -1,0 +1,258 @@
+---
+title: "Biopharma Triage with Kit-1"
+description: "Filing abstention, clinical trial screening, and calibrated claim verification with Kit-1."
+icon: "sparkles"
+---
+
+Use `POST /v1/systemone` alongside Pav's datasets with the same API key and Python SDK (`pip install -U pav-bio`).
+
+## 1. Abstain when a filing omits the answer
+
+Include a `none_of_the_above` option so `kit-1` abstains cleanly instead of guessing a clinical phase from an unrelated announcement.
+
+<CodeGroup>
+
+```bash cURL icon="braces"
+curl -X POST "https://api.pav.bio/v1/systemone" \
+  -H "Authorization: Bearer $PAV_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kit-1",
+    "state": "Company announced completion of a $120M Series C financing to expand manufacturing facilities in Boston.",
+    "questions": {
+      "phase": {
+        "type": "choice",
+        "instructions": "Which clinical trial phase is explicitly reported for the lead oncology asset?",
+        "criteria": {
+          "phase_1": "Phase 1",
+          "phase_2": "Phase 2",
+          "phase_3": "Phase 3",
+          "none_of_the_above": "None of the above"
+        }
+      }
+    }
+  }'
+```
+
+```python Python SDK icon="python"
+from pav_bio import Choice, Pav
+
+client = Pav()  # reads PAV_API_KEY
+
+res = client.system_one(
+    state="Company announced completion of a $120M Series C financing to expand manufacturing facilities in Boston.",
+    questions={
+        "phase": Choice(
+            instructions="Which clinical trial phase is explicitly reported for the lead oncology asset?",
+            criteria={
+                "phase_1": "Phase 1",
+                "phase_2": "Phase 2",
+                "phase_3": "Phase 3",
+                "none_of_the_above": "None of the above",
+            },
+        ),
+    },
+    model="kit-1",
+)
+
+ans = res.answers["phase"]
+if ans.choice == "none_of_the_above":
+    print(f"Abstained (confidence={ans.confidence:.3f})")
+```
+
+</CodeGroup>
+
+```json Example response
+{
+  "model": "kit-1",
+  "answers": {
+    "phase": {
+      "type": "choice",
+      "choice": "none_of_the_above",
+      "confidence": 0.917058,
+      "probabilities": {
+        "phase_1": 0.012546,
+        "phase_2": 0.036304,
+        "phase_3": 0.013356,
+        "none_of_the_above": 0.937794
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 123,
+    "output_tokens": 1
+  }
+}
+```
+
+## 2. Screen clinical trials from the Pav API
+
+Fetch a trial from `GET /v1/trials/{nct_id}` and evaluate multiple questions in one `kit-1` call.
+
+```python Python SDK icon="python"
+from pav_bio import Choice, Noul, Pav
+
+client = Pav()  # reads PAV_API_KEY
+
+trial = client.trials.get("NCT05910528")
+
+res = client.system_one(
+    state={
+        "nct_id": trial.nct_id,
+        "title": trial.title,
+        "phase": trial.phase,
+        "sponsor": trial.sponsor,
+        "enrollment": trial.enrollment_count,
+        "primary_outcome": "Proportion of participants achieving clinical remission by CDAI at Week 12",
+    },
+    questions={
+        "pivotal_intent": Choice(
+            instructions="What is the primary development role of this study?",
+            criteria={
+                "first_in_human": "First-in-human safety or dose-escalation study",
+                "proof_of_concept": "Phase 2 efficacy and dose-finding / proof-of-concept study",
+                "registrational": "Phase 3 pivotal registrational study",
+                "none_of_the_above": "None of the above",
+            },
+        ),
+        "uses_clinical_endpoint": Noul(
+            instructions="Is the primary endpoint a validated clinical efficacy outcome rather than a pharmacokinetic or safety-only measure?",
+        ),
+    },
+    model="kit-1",
+)
+
+print(res.answers["pivotal_intent"].choice, res.answers["pivotal_intent"].confidence)
+print("clinical_endpoint_prob:", res.answers["uses_clinical_endpoint"].noul)
+```
+
+```json Example response
+{
+  "model": "kit-1",
+  "answers": {
+    "pivotal_intent": {
+      "type": "choice",
+      "choice": "proof_of_concept",
+      "confidence": 0.9298,
+      "probabilities": {
+        "first_in_human": 0.005633,
+        "proof_of_concept": 0.94735,
+        "registrational": 0.006795,
+        "none_of_the_above": 0.040222
+      }
+    },
+    "uses_clinical_endpoint": {
+      "type": "noul",
+      "noul": 0.997748
+    }
+  },
+  "usage": {
+    "input_tokens": 436,
+    "output_tokens": 2
+  }
+}
+```
+
+## 3. Verify clinical claims with `kit-1-duo`
+
+Use `kit-1-duo` for clinical and diligence verification where catching subtle discrepancies matters. Here, the claim describes an *oral* antibody, while the abstract only evaluated a *subcutaneous* formulation.
+
+<CodeGroup>
+
+```bash cURL icon="braces"
+curl -X POST "https://api.pav.bio/v1/systemone" \
+  -H "Authorization: Bearer $PAV_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "kit-1-duo",
+    "state": {
+      "claim": "Oral TL1A antibody EX-900 achieved statistically significant clinical remission at Week 12 in moderate-to-severe ulcerative colitis.",
+      "abstract": "In a randomized double-blind Phase 2b trial (n=180), subcutaneous EX-900 300mg Q2W achieved 32.1% clinical remission at Week 12 versus 11.4% on placebo (p=0.002). No oral formulation was evaluated."
+    },
+    "questions": {
+      "claim_verdict": {
+        "type": "choice",
+        "instructions": "Does the abstract support or refute the exact claim, including route of administration?",
+        "criteria": {
+          "supports": "The abstract fully supports every material part of the claim",
+          "refutes": "The abstract contradicts a material part of the claim",
+          "neutral": "Insufficient evidence in the abstract to decide"
+        }
+      },
+      "subcutaneous_efficacy": {
+        "type": "noul",
+        "instructions": "Did subcutaneous EX-900 achieve statistically significant Week 12 clinical remission vs placebo?"
+      }
+    }
+  }'
+```
+
+```python Python SDK icon="python"
+from pav_bio import Choice, Noul, Pav
+
+client = Pav()  # reads PAV_API_KEY
+
+res = client.system_one(
+    state={
+        "claim": (
+            "Oral TL1A antibody EX-900 achieved statistically significant clinical "
+            "remission at Week 12 in moderate-to-severe ulcerative colitis."
+        ),
+        "abstract": (
+            "In a randomized double-blind Phase 2b trial (n=180), subcutaneous EX-900 300mg Q2W "
+            "achieved 32.1% clinical remission at Week 12 versus 11.4% on placebo (p=0.002). "
+            "No oral formulation was evaluated."
+        ),
+    },
+    questions={
+        "claim_verdict": Choice(
+            instructions="Does the abstract support or refute the exact claim, including route of administration?",
+            criteria={
+                "supports": "The abstract fully supports every material part of the claim",
+                "refutes": "The abstract contradicts a material part of the claim",
+                "neutral": "Insufficient evidence in the abstract to decide",
+            },
+        ),
+        "subcutaneous_efficacy": Noul(
+            instructions="Did subcutaneous EX-900 achieve statistically significant Week 12 clinical remission vs placebo?",
+        ),
+    },
+    model="kit-1-duo",
+)
+
+verdict = res.answers["claim_verdict"]
+efficacy = res.answers["subcutaneous_efficacy"]
+
+action = f"auto_record:{verdict.choice}" if verdict.confidence >= 0.90 else "route_to_analyst"
+print(action, f"(confidence={verdict.confidence:.4f}, sc_efficacy={efficacy.noul:.4f})")
+```
+
+</CodeGroup>
+
+```json Example response
+{
+  "model": "kit-1-duo",
+  "answers": {
+    "claim_verdict": {
+      "type": "choice",
+      "choice": "refutes",
+      "confidence": 0.99367,
+      "probabilities": {
+        "supports": 0.000894,
+        "refutes": 0.99578,
+        "neutral": 0.003326
+      }
+    },
+    "subcutaneous_efficacy": {
+      "type": "noul",
+      "noul": 0.990532
+    }
+  },
+  "usage": {
+    "input_tokens": 821,
+    "output_tokens": 2
+  }
+}
+```
+
+`kit-1-duo` flags the route-of-administration contradiction (`refutes`, confidence `0.994`) while independently confirming the subcutaneous remission result (`0.991`).

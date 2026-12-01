@@ -29,10 +29,14 @@ def main() -> int:
         if method in {"get", "post", "put", "patch", "delete"}
     }
     pages: dict[str, Path] = {}
-    for page in sorted((ROOT / "datasets").rglob("*.mdx")):
-        match = FRONTMATTER.search(page.read_text())
-        if match:
-            pages[f"{match.group(1)} {match.group(2)}"] = page.relative_to(ROOT)
+    for folder in ("datasets", "models"):
+        folder_path = ROOT / folder
+        if not folder_path.exists():
+            continue
+        for page in sorted(folder_path.rglob("*.mdx")):
+            match = FRONTMATTER.search(page.read_text())
+            if match:
+                pages[f"{match.group(1)} {match.group(2)}"] = page.relative_to(ROOT)
 
     problems = []
     for operation, page in pages.items():
@@ -42,7 +46,7 @@ def main() -> int:
         path = operation.split(" ", 1)[1]
         if path.endswith("/{record_key}") and f"GET {path.rsplit('/', 1)[0]}" in pages:
             continue
-        problems.append(f"{operation}: no page under datasets/")
+        problems.append(f"{operation}: no page under datasets/ or models/")
     for problem in problems:
         print(problem)
     return 1 if problems else 0

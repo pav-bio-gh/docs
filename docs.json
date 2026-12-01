@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "almond",
   "name": "Pav API",
-  "description": "The Pav API and MCP server: biopharma programs, drugs, companies, clinical trials, deals, patents and FDA records.",
+  "description": "The Pav API, Kit-1 System One models, and MCP server: biopharma programs, drugs, companies, clinical trials, deals, patents, FDA records, and calibrated biomedical decisions.",
   "colors": {
     "primary": "#1518B5",
     "light": "#8A8CDA",
@@ -131,6 +131,13 @@
             ]
           },
           {
+            "group": "Models",
+            "pages": [
+              "models/systemone",
+              "models/models"
+            ]
+          },
+          {
             "group": "REST API",
             "pages": [
               "authentication",
@@ -153,6 +160,7 @@
           {
             "group": "Guides",
             "pages": [
+              "guides/kit-1-biopharma-triage",
               "guides/competitive-landscape",
               "guides/deal-screening",
               "guides/patent-loe-check"
@@ -442,6 +450,10 @@
           {
             "label": "Data Overview",
             "href": "/data-overview"
+          },
+          {
+            "label": "Kit-1 Models",
+            "href": "/models/systemone"
           },
           {
             "label": "MCP Server",
