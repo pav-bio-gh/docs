@@ -1,0 +1,169 @@
+---
+title: "Financing"
+openapi: "GET /v1/financings/{financing_id}"
+description: "A financing by id, with security tranches, participants, lifecycle events and SEC filings."
+---
+
+## Overview
+
+Returns the financing for a `financing_id` from a list, adding its security
+tranches (common shares, pre-funded warrants, investor warrants and term flags),
+participants (investors, placement agents and underwriters), lifecycle events
+(announcement, pricing, closing, resale filing and effectiveness) and SEC
+filings.
+
+<RequestExample>
+
+```bash cURL icon="braces"
+curl https://api.pav.bio/v1/financings/2c59d566-6a86-4c5f-837c-7fdb9f978b91 \
+  -H "Authorization: Bearer $PAV_API_KEY"
+```
+
+```python Python SDK icon="python"
+from pav_bio import Pav
+
+client = Pav()  # reads PAV_API_KEY
+
+financing = client.financings.get("2c59d566-6a86-4c5f-837c-7fdb9f978b91")
+print(financing.issuer.name, financing.initial_gross_proceeds_usd)
+print("tranches:", len(financing.tranches), "participants:", len(financing.participants))
+```
+
+```bash CLI icon="terminal"
+pav financings get --financing-id 2c59d566-6a86-4c5f-837c-7fdb9f978b91
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Example response (trimmed)
+{
+  "financing_id": "2c59d566-6a86-4c5f-837c-7fdb9f978b91",
+  "issuer": {
+    "company_id": 560,
+    "short_name": "crescent_biopharma",
+    "name": "Crescent Biopharma"
+  },
+  "symbol": "CBIO",
+  "financing_type": "pipe",
+  "is_discrete_pipe_cohort": true,
+  "latest_stage": "resale_effective",
+  "summary": "Crescent agreed to a private placement of approximately $185.0 million, comprising 13,795,685 ordinary shares or pre-funded warrants in lieu thereof, priced at $13.41 per share or $13.409 per pre-funded warrant. Closing is expected December 8, 2025, subject to customary conditions.",
+  "announced_at": "2025-12-04T12:49:41Z",
+  "announced_date": "2025-12-04",
+  "closed_date": "2025-12-08",
+  "resale_filed_date": "2026-01-07",
+  "resale_effective_date": "2026-01-15",
+  "related_deal_id": "08a6ff1f-c672-43f5-bbaf-98f91dfdb0a8",
+  "is_foreign_fpi": false,
+  "currency": "USD",
+  "initial_gross_proceeds_usd": 185000000.0,
+  "effective_offer_price_unadj": 13.41,
+  "prior_close_unadj": 13.41,
+  "discount_to_close_pct": 0.0,
+  "discount_to_vwap5d_pct": -4.3556,
+  "has_prefunded_warrants": true,
+  "has_toxic_features": false,
+  "requires_shareholder_vote": false,
+  "has_tier1_specialist": true,
+  "has_fast_money_arb": true,
+  "pre_deal_market_cap_usd": 186298639.56,
+  "pre_deal_cash_usd": 133265000.0,
+  "pre_deal_runway_months": 32.98,
+  "post_deal_runway_months": 76.01,
+  "stock_return_1d_pct": -3.132,
+  "stock_return_14d_pct": -8.874,
+  "stock_return_30d_pct": -17.1514,
+  "stock_return_90d_pct": -14.3177,
+  "offer_return_1d_pct": -3.132,
+  "offer_return_14d_pct": -8.874,
+  "offer_return_30d_pct": -17.1514,
+  "offer_return_90d_pct": -14.3177,
+  "post_effect_return_14d_pct": -18.84,
+  "post_effect_return_30d_pct": -25.36,
+  "xbi_rel_return_14d_pct": -7.3801,
+  "xbi_rel_return_30d_pct": -15.7724,
+  "xbi_rel_return_90d_pct": -18.0852,
+  "lead_agents": [
+    {
+      "company_id": 10905,
+      "short_name": "cantor_fitzgerald_l_p",
+      "name": "CANTOR FITZGERALD, L. P."
+    }
+  ],
+  "lead_investors": [
+    {
+      "company_id": 11155,
+      "short_name": "alyeska_investment_group_l_p",
+      "name": "Alyeska Investment Group, L.P."
+    }
+  ],
+  "source_document_count": 6,
+  "price_basis_date": "2025-12-03",
+  "reaction_day0_date": "2025-12-04",
+  "vwap_5d_unadj": 14.020685,
+  "vwap_10d_unadj": 13.577953,
+  "pre_deal_shares": 13892516.0,
+  "pre_deal_shares_source": "sec_xbrl",
+  "pre_deal_shares_as_of": "2025-11-03",
+  "adv_20d_shares_unadj": 53670.45,
+  "cash_as_of_date": "2025-09-30",
+  "cash_accepted_date": "2025-11-06",
+  "quarterly_burn_latest_usd": 17539000.0,
+  "quarterly_burn_trailing_avg_usd": 12123371.5,
+  "tranches": [
+    {
+      "security_kind": "common_stock",
+      "is_registered": false,
+      "is_contingent": false,
+      "is_initial_closing_cash": true,
+      "is_compensation": false,
+      "currency": "USD",
+      "unit_price_usd": 13.41,
+      "has_price_reset": false,
+      "has_full_ratchet": false,
+      "has_variable_rate": false,
+      "has_cashless_exercise": false,
+      "has_alternative_cashless_exec": false,
+      "has_fundamental_tx_put": false,
+      "requires_shareholder_vote": false,
+      "evidence_quote": "Pursuant to the Purchase Agreement, the Purchasers agreed to purchase an aggregate of 13,795,685 ordinary shares with a par value of US$0.001 per share of the Company (the “Ordinary Shares”), at a purchase price per share of $13.41"
+    }
+  ],
+  "participants": [
+    {
+      "role": "co_placement_agent",
+      "name": "Cantor Fitzgerald & Co.",
+      "raw_name": "Cantor Fitzgerald & Co.",
+      "company_id": 50067,
+      "short_name": "cantor_fitzgerald_and_co",
+      "bank_tier": "healthcare_specialist",
+      "attribution_source": "announcement_pr_8k"
+    }
+  ],
+  "lifecycle_events": [
+    {
+      "event_kind": "announced",
+      "event_date": "2025-12-04",
+      "is_deadline": false,
+      "is_inferred": false,
+      "form": "8-K",
+      "accession": "0001628280-25-055221",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1253689/0001628280-25-055221.txt",
+      "evidence": "On December 4, 2025, the Company made available a press release announcing the Private Placement and certain corporate updates."
+    }
+  ],
+  "source_documents": [
+    {
+      "form": "8-K",
+      "filing_date": "2025-12-04",
+      "document_role": "announcement",
+      "accession": "0001628280-25-055221",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1253689/0001628280-25-055221.txt"
+    }
+  ]
+}
+```
+
+</ResponseExample>

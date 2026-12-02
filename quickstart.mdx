@@ -106,6 +106,13 @@ curl "https://api.pav.bio/v1/deals?deal_type=licensing&therapeutic_area=oncology
   -H "Authorization: Bearer $PAV_API_KEY"
 ```
 
+Biotech PIPE financings over $100M announced in 2025:
+
+```bash
+curl "https://api.pav.bio/v1/financings?financing_type=pipe&min_gross_proceeds_usd=100000000&from=2025-01-01&to=2025-12-31" \
+  -H "Authorization: Bearer $PAV_API_KEY"
+```
+
 Recruiting Phase 2 trials in obesity:
 
 ```bash
