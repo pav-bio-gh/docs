@@ -112,6 +112,11 @@ result = client.system_one(
 )
 print(result.answers["status"].choice, result.answers["status"].confidence)
 print("p(level 0):", result.answers["efficacy"].probabilities[0])
+print("auto_accept_99:", result.answers["status"].auto_accept_99)
+
+# Partition answers into auto-accepted vs. escalated (optional fallback runs only if needed)
+triage = result.cascade(level="99", require_duo_agreement=True)
+print("accepted:", list(triage.accepted), "escalated:", triage.escalation_reasons)
 ```
 
 ## Async

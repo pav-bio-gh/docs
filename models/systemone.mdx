@@ -41,9 +41,17 @@ Estimate the probability that a yes/no condition holds. Returns `noul` in `[0, 1
 
 Rate `state` on an ordered rubric (`criteria` list of 1 to 26 descriptions, indexed `0 .. N-1`). Returns the probability-weighted expected `score`, per-level `probabilities`, `legend`, and an order-aware `confidence` in `[0, 1]`.
 
-## Confidence gating
+## Conformal auto-accept and Duo signals
 
-Because Kit-1 probabilities are calibrated, you can threshold `confidence` directly in application code: auto-accept high-confidence answers, escalate ambiguous cases to `kit-1-duo` or human review, and skip updates when the model picks `none_of_the_above`.
+Every `choice`, `noul`, and `score` answer includes server-calibrated auto-accept flags:
+
+- `auto_accept_95` and `auto_accept_99`: `true` when the answer's top-class probability meets the model's locked split-conformal threshold for the 95% or 99% selective-precision operating point.
+- `duo` *(returned on `kit-1-duo` only)*: cross-model agreement telemetry from the two constituent models in the ensemble:
+  - `models_agree`: whether both models selected the same top option or direction.
+  - `jsd`: base-2 Jensen-Shannon divergence between the two probability distributions, bounded in `[0, 1]` (`0` is identical).
+  - `max_prob_diff`: maximum absolute probability difference across options, bounded in `[0, 1]`.
+
+Use `res.cascade(...)` or `pav_bio.cascade(...)` in the [Python SDK](/clients/python-sdk) to auto-accept high-precision answers and route only uncertain or disagreeing questions to a reasoning model or human reviewer.
 
 See [Biopharma Triage with Kit-1](/guides/kit-1-biopharma-triage) for end-to-end examples combining Pav datasets with Kit-1.
 
@@ -152,32 +160,38 @@ print("efficacy_signal:", result.answers["efficacy_signal"].score)
     "program_status": {
       "type": "choice",
       "choice": "discontinued",
-      "confidence": 0.998936,
+      "confidence": 0.998989,
       "probabilities": {
-        "active": 0.000287,
-        "discontinued": 0.999202,
-        "approved": 0.000216,
-        "none_of_the_above": 0.000295
-      }
+        "active": 0.000269,
+        "discontinued": 0.999242,
+        "approved": 0.000203,
+        "none_of_the_above": 0.000286
+      },
+      "auto_accept_95": true,
+      "auto_accept_99": true
     },
     "safety_hold": {
       "type": "noul",
-      "noul": 0.000197
+      "noul": 0.000197,
+      "auto_accept_95": true,
+      "auto_accept_99": true
     },
     "efficacy_signal": {
       "type": "score",
-      "score": 0.001276,
-      "confidence": 0.998086,
+      "score": 0.001296,
+      "confidence": 0.998055,
       "legend": {
         "0": "No clinical benefit or missed primary endpoint",
         "1": "Early or mixed efficacy signal needing confirmation",
         "2": "Clear, statistically significant clinical benefit"
       },
       "probabilities": {
-        "0": 0.999049,
+        "0": 0.999039,
         "1": 0.000626,
-        "2": 0.000325
-      }
+        "2": 0.000335
+      },
+      "auto_accept_95": true,
+      "auto_accept_99": true
     }
   },
   "usage": {

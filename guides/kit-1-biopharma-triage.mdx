@@ -223,8 +223,13 @@ res = client.system_one(
 verdict = res.answers["claim_verdict"]
 efficacy = res.answers["subcutaneous_efficacy"]
 
-action = f"auto_record:{verdict.choice}" if verdict.confidence >= 0.90 else "route_to_analyst"
-print(action, f"(confidence={verdict.confidence:.4f}, sc_efficacy={efficacy.noul:.4f})")
+triage = res.cascade(level="99", require_duo_agreement=True, max_duo_jsd=0.05)
+action = f"auto_record:{verdict.choice}" if "claim_verdict" in triage.accepted else "route_to_analyst"
+print(
+    action,
+    f"(auto_accept_99={verdict.auto_accept_99}, models_agree={verdict.duo.models_agree}, "
+    f"jsd={verdict.duo.jsd:.4f}, sc_efficacy={efficacy.noul:.4f})",
+)
 ```
 
 </CodeGroup>
@@ -236,16 +241,30 @@ print(action, f"(confidence={verdict.confidence:.4f}, sc_efficacy={efficacy.noul
     "claim_verdict": {
       "type": "choice",
       "choice": "refutes",
-      "confidence": 0.99367,
+      "confidence": 0.993352,
       "probabilities": {
-        "supports": 0.000894,
-        "refutes": 0.99578,
-        "neutral": 0.003326
+        "supports": 0.000918,
+        "refutes": 0.995568,
+        "neutral": 0.003514
+      },
+      "auto_accept_95": true,
+      "auto_accept_99": true,
+      "duo": {
+        "models_agree": true,
+        "jsd": 0.001137,
+        "max_prob_diff": 0.004106
       }
     },
     "subcutaneous_efficacy": {
       "type": "noul",
-      "noul": 0.990532
+      "noul": 0.989409,
+      "auto_accept_95": true,
+      "auto_accept_99": true,
+      "duo": {
+        "models_agree": true,
+        "jsd": 0.005709,
+        "max_prob_diff": 0.012273
+      }
     }
   },
   "usage": {
@@ -255,4 +274,49 @@ print(action, f"(confidence={verdict.confidence:.4f}, sc_efficacy={efficacy.noul
 }
 ```
 
-`kit-1-duo` flags the route-of-administration contradiction (`refutes`, confidence `0.994`) while independently confirming the subcutaneous remission result (`0.991`).
+`kit-1-duo` flags the route-of-administration contradiction (`refutes`, `auto_accept_99=true`, `models_agree=true`, `jsd=0.0011`) while independently confirming the subcutaneous remission result (`0.989`).
+
+## 4. Cascade uncertain answers to a fallback reviewer
+
+Use `cascade` (or `async_cascade`) from `pav-bio` to auto-clear questions that pass your conformal and Duo agreement gates and invoke a fallback handler only for the escalated subset.
+
+```python Python SDK icon="python"
+from pav_bio import Choice, Noul, Pav, cascade
+
+client = Pav()  # reads PAV_API_KEY
+
+
+def escalate_to_review(state, escalated_questions, kit1_response):
+    # Route only uncertain or disagreeing questions to a reasoning model or review queue
+    return {
+        name: {"queued_for_review": True, "kit1": kit1_response.answers[name]}
+        for name in escalated_questions
+    }
+
+
+outcome = cascade(
+    client,
+    state="Interim update noted encouraging biomarker trends; final primary endpoint readout is pending.",
+    questions={
+        "program_status": Choice(
+            instructions="What is the program status?",
+            criteria={
+                "active": "Active",
+                "discontinued": "Discontinued",
+                "none_of_the_above": "None of the above",
+            },
+        ),
+        "met_primary_endpoint": Noul(
+            instructions="Did the trial meet its primary endpoint?",
+        ),
+    },
+    model="kit-1-duo",
+    level="99",
+    require_duo_agreement=True,
+    max_duo_jsd=0.05,
+    fallback=escalate_to_review,
+)
+
+print(f"Auto-accepted: {outcome.accepted_count}/{outcome.total_count} ({outcome.auto_accept_rate:.0%})")
+print("Escalation reasons:", outcome.escalation_reasons)
+```
