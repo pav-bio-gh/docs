@@ -1,0 +1,134 @@
+---
+title: "All Financings"
+openapi: "GET /v1/financings"
+description: "Biotech equity financings (PIPEs, registered directs, follow-ons, warrant inducements and facilities), with pricing, dilution, runway and returns."
+---
+
+## Overview
+
+A financing is one biotech equity or equity-linked transaction — a PIPE,
+registered direct, underwritten follow-on, confidentially marketed public
+offering (CMPO), warrant inducement, convertible financing, ATM program, equity
+line or debt-with-warrants facility. Each row carries issuer details, proceeds,
+offer pricing and discounts, dilution, pre- and post-deal cash runway,
+post-announcement stock returns, lead agents and investors, and the current
+lifecycle stage (`announced` through `resale_effective`).
+
+Pass `discrete_pipe_only=true` to limit results to discrete PIPE and structured
+equity financings (excluding marketed follow-ons, CMPOs, ATMs, equity lines and
+debt). `from` and `to` filter on `announced_date`. See
+[Fetching Data](/fetching-data) for filters, dates, sorting and paging.
+
+The example lists PIPE financings over $100M announced in 2025.
+
+<RequestExample>
+
+```bash cURL icon="braces"
+curl "https://api.pav.bio/v1/financings?financing_type=pipe&min_gross_proceeds_usd=100000000&from=2025-01-01&to=2025-12-31&limit=2" \
+  -H "Authorization: Bearer $PAV_API_KEY"
+```
+
+```python Python SDK icon="python"
+import datetime as dt
+
+from pav_bio import Pav
+
+client = Pav()  # reads PAV_API_KEY
+
+financings = client.financings.list(
+    financing_type=["pipe"],
+    min_gross_proceeds_usd=100_000_000,
+    from_=dt.date(2025, 1, 1),
+    to=dt.date(2025, 12, 31),
+    limit=2,
+)
+for financing in financings.items:
+    print(financing.announced_date, financing.issuer.name, financing.initial_gross_proceeds_usd)
+```
+
+```bash CLI icon="terminal"
+pav financings list \
+  --financing-type pipe \
+  --min-gross-proceeds-usd 100000000 \
+  --from 2025-01-01 \
+  --to 2025-12-31 \
+  --limit 2
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Example response (trimmed)
+{
+  "data": [
+    {
+      "financing_id": "2c59d566-6a86-4c5f-837c-7fdb9f978b91",
+      "issuer": {
+        "company_id": 560,
+        "short_name": "crescent_biopharma",
+        "name": "Crescent Biopharma"
+      },
+      "symbol": "CBIO",
+      "financing_type": "pipe",
+      "is_discrete_pipe_cohort": true,
+      "latest_stage": "resale_effective",
+      "summary": "Crescent agreed to a private placement of approximately $185.0 million, comprising 13,795,685 ordinary shares or pre-funded warrants in lieu thereof, priced at $13.41 per share or $13.409 per pre-funded warrant. Closing is expected December 8, 2025, subject to customary conditions.",
+      "announced_at": "2025-12-04T12:49:41Z",
+      "announced_date": "2025-12-04",
+      "closed_date": "2025-12-08",
+      "resale_filed_date": "2026-01-07",
+      "resale_effective_date": "2026-01-15",
+      "related_deal_id": "08a6ff1f-c672-43f5-bbaf-98f91dfdb0a8",
+      "is_foreign_fpi": false,
+      "currency": "USD",
+      "initial_gross_proceeds_usd": 185000000.0,
+      "effective_offer_price_unadj": 13.41,
+      "prior_close_unadj": 13.41,
+      "discount_to_close_pct": 0.0,
+      "discount_to_vwap5d_pct": -4.3556,
+      "has_prefunded_warrants": true,
+      "has_toxic_features": false,
+      "requires_shareholder_vote": false,
+      "has_tier1_specialist": true,
+      "has_fast_money_arb": true,
+      "pre_deal_market_cap_usd": 186298639.56,
+      "pre_deal_cash_usd": 133265000.0,
+      "pre_deal_runway_months": 32.98,
+      "post_deal_runway_months": 76.01,
+      "stock_return_1d_pct": -3.132,
+      "stock_return_14d_pct": -8.874,
+      "stock_return_30d_pct": -17.1514,
+      "stock_return_90d_pct": -14.3177,
+      "offer_return_1d_pct": -3.132,
+      "offer_return_14d_pct": -8.874,
+      "offer_return_30d_pct": -17.1514,
+      "offer_return_90d_pct": -14.3177,
+      "post_effect_return_14d_pct": -18.84,
+      "post_effect_return_30d_pct": -25.36,
+      "xbi_rel_return_14d_pct": -7.3801,
+      "xbi_rel_return_30d_pct": -15.7724,
+      "xbi_rel_return_90d_pct": -18.0852,
+      "lead_agents": [
+        {
+          "company_id": 10905,
+          "short_name": "cantor_fitzgerald_l_p",
+          "name": "CANTOR FITZGERALD, L. P."
+        }
+      ],
+      "lead_investors": [
+        {
+          "company_id": 11155,
+          "short_name": "alyeska_investment_group_l_p",
+          "name": "Alyeska Investment Group, L.P."
+        }
+      ],
+      "source_document_count": 6
+    }
+  ],
+  "next_cursor": "eyJyIjoiZmluYW5jaW5ncyIsInMiOiItYW5ub3VuY2VkX2RhdGUiLCJ2IjoiMjAyNS0xMC0yMCIsImsiOiI3MzBmMDQ0MC00ZDU1LTQyZDMtOTJjOS02OWUyZTI0MzA1M2QifQ",
+  "total": 7
+}
+```
+
+</ResponseExample>

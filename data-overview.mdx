@@ -9,6 +9,7 @@ icon: "network"
 | [Programs](/datasets/programs) | Drugs in development, by company and indication, with phase, modality, target and status | `program_id` | `company_id`, `drug_id`, `nct_id` |
 | [Drugs](/datasets/drugs) | Products under their INN, research codes and brand names, with every company developing them | `drug_id` | `company_id` |
 | [Deals](/datasets/deals) | M&A, licensing, collaborations, options and joint ventures, with terms and sources | `deal_id` | `company_id`, `drug_id` |
+| [Financings](/datasets/financings) | Biotech equity financings (PIPEs, registered directs, follow-ons, warrant inducements and facilities), with pricing, dilution, runway, returns, participants and SEC filings | `financing_id` | `company_id`, `related_deal_id` |
 | [Patents](/datasets/patents) | US patent families with owners, members and FDA-listed drugs | `family_id` | `company_id` |
 | [Companies](/datasets/companies) | Biopharma companies with tickers, websites and owners | `company_id` | `parent_company_id` |
 | [Global Trials](/datasets/clinical-trials) | ClinicalTrials.gov studies with sponsors and linked programs | `nct_id` | `company_id`, `program_id` |

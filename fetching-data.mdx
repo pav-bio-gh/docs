@@ -73,6 +73,7 @@ earlier response, you can filter by it instead: `company_id`, `drug_id` and
 | Programs | `last_updated` |
 | Global Trials | `start_date` |
 | Deals | `announced_at` |
+| Financings | `announced_date` |
 | Patents | `earliest_priority_date` |
 | FDA records | Depends on the record type; see [FDA records](/data-overview#fda-records) |
 
@@ -143,6 +144,7 @@ curl https://api.pav.bio/v1/programs/6544 \
 | [Company](/datasets/company) | `GET /v1/companies/{company_id}` |
 | [Trial](/datasets/trial) | `GET /v1/trials/{nct_id}` |
 | [Deal](/datasets/deal) | `GET /v1/deals/{deal_id}` |
+| [Financing](/datasets/financing) | `GET /v1/financings/{financing_id}` |
 | [Patent Family](/datasets/patent-family) | `GET /v1/patents/{family_id}`, by family id or a member's patent number |
 | [FDA records](/data-overview#fda-records) | `GET /v1/<resource>/{record_key}` |
 | [Drug Application](/datasets/fda/drug-application) | `GET /v1/drug-applications/{application_key}` |
